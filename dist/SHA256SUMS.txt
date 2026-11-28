@@ -1,0 +1,7 @@
+a8422fc2f7dabfce82646afa2b39b3cb6e5156bf7eabb7f7790c37a3b2d9d2e7  dist/XinM_Kernel-0.2.0-Nexus-src-and-images.zip
+42333d8588331c5b2552ad8bc99686ea2081af8f0184acabc3bb2441c795fbe0  build/esp-x64.img
+6a16537c06d253ff0aa65146c36b79c155ae33bbb0dd421f33c2a172ab29f9ef  build/esp-ia32.img
+a40232506a1a9abd80079f384ab00941bce1e59cd0597b4d02d84b4d1dc67fd7  build/esp-arm64.img
+d02fbe18d3b1beacea2e9e66c01797563173dcabd5af6186e97f7c4a1e100abc  build/data.img
+50b1d2f9222ea05162696af168a5b074cf53915a889432f77bd50693b6574777  build/linux-hello
+7b86faa0c3940421fdb58e0b01a1fddd7c514e0d93816ca695e8f2c86e60101d  build/win-hello.exe
