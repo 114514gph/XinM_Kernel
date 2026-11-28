@@ -153,8 +153,8 @@ win-test:
 	@if command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then \
 	  x86_64-w64-mingw32-gcc -nostdlib -fno-stack-protector -Wl,-e,entry -o $(OUT)/win-hello.exe tools/win/win_hello.c -lkernel32; \
 	  echo "Windows test PE: $(OUT)/win-hello.exe"; \
-	elif [ -f build/win-hello.exe ]; then \
-	  cp build/win-hello.exe $(OUT)/win-hello.exe; echo "Windows test PE: reused build/win-hello.exe"; \
+	elif [ -f tools/win/win-hello.exe ]; then \
+	  cp tools/win/win-hello.exe $(OUT)/win-hello.exe; echo "Windows test PE: reused tools/win/win-hello.exe"; \
 	else echo "win-test: mingw not installed and no prebuilt PE" >&2; exit 1; fi
 
 image: x64 linux-test win-test
