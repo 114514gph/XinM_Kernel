@@ -1,11 +1,11 @@
 # XinM_Kernel / XinM_OS
 
-**版本：0.2.0 (Nexus)**  
+**版本：0.3.0 (Nexus)**  
 **Copyright (c) 2026 MengYou Studio. All rights reserved.**
 
 XinM_Kernel 是一个从零实现的自研内核与操作系统工程：自研 UEFI 引导器、三架构内核、ring3/EL0 用户态 init 与 Shell，不依赖 Linux/Windows 内核，也不使用 GRUB 等现成引导器。
 
-0.2 的重点是“跨架构启动 + 文件系统 + 兼容层 + 可验证的命令行”。它不是生产系统，所有兼容层都是研究性质的增量实现。
+0.3 的重点是“跨架构启动 + 图形桌面 + 文件系统写能力 + 兼容层 + 可验证的命令行”。它不是生产系统，所有兼容层都是研究性质的增量实现。
 
 ## 已实现
 
@@ -15,9 +15,9 @@ XinM_Kernel 是一个从零实现的自研内核与操作系统工程：自研 U
 | 32 位固件提升到 x86_64 | — | 是（CPU 支持长模式时） | — | IA32 引导器检测 CPUID，加载 x64 内核 |
 | 内核启动阶段日志 | 14 阶段 | 14 阶段 | 14 阶段 | `[boot 01]…[boot 14]` + 汇总 |
 | FAT32 | 读写 | 读写 | 读写 | 8.3 短名，ESP 系统盘 |
-| FAT12/FAT16 | 只读 | 只读 | 只读 | 固定根目录、12/16 位 FAT |
-| exFAT | 读写 | 读写 | 读写 | 数据盘，UTF-16 名称、位图、目录项 |
-| NTFS / ReFS | 未实现 | 未实现 | 未实现 | 设计目标见 ROADMAP；当前不伪装成可用 |
+| FAT12/FAT16 | 读写 | 读写 | 读写 | 12/16 位 FAT，创建/删除/扩展写 |
+| exFAT | 读写 | 读写 | 读写 | 数据盘，UTF-16 名称、位图、目录项、递归删除 |
+| NTFS / ReFS | 未实现 | 未实现 | 未实现 | 规格与完整语义远超本轮；当前不伪装成可用 |
 | Linux x86_64 personality | 是 | 否 | 否 | 静态 ELF64、SYSCALL、基础系统调用 |
 | Windows PE32+ / Win32 | 最小 | 否 | 否 | console、导入 stub、少量 kernel32 |
 | x64emu（纯 32 位跑部分 64 位程序） | 可用 | 可用 | 否 | 解释器子集；未实现 SSE/AVX |
@@ -35,8 +35,16 @@ XinM_Kernel 是一个从零实现的自研内核与操作系统工程：自研 U
 
 - `fat32.c`：FAT32 读写，挂载 ESP 到 `/mnt/esp`。
 - `exfat.c`：exFAT 读写，挂载数据盘到 `/mnt/data`；支持创建/删除文件与目录、扩展写、连续簇与 FAT 链读取。
-- `fat12.c`：FAT12/FAT16 只读，挂载遗留/可移动 FAT 卷；写操作明确返回失败，避免在共享盘上做不安全的就地分配。
+- `fat12.c`：FAT12/FAT16 读写，挂载遗留/可移动 FAT 卷；支持创建、删除、扩展写与子目录。
+- `fat32.c`：FAT32 读写，支持 create/unlink、8.3 短名与目录扩展。
 - 系统根当前是内存 VFS/ramfs，不是 NTFS 系统盘；NTFS/ReFS 驱动尚未实现，详见限制。
+- 图形桌面是独立仓库 `XinM_Desktop`，通过 `DESKTOP_DIR` 以外部组件链接进内核；不设置时构建 headless 内核。
+
+### 图形桌面
+
+- 独立仓库 `XinM_Desktop`：1920×1080 内核态合成器、窗口管理器、任务栏、开始菜单、文件管理器、终端、文本编辑器、设置、计算器、图片查看器、时钟、存储挂件与三主题切换。
+- 默认 Carlito ASCII TTF 矢量字体；`DESKTOP_DIR=../XinM_Desktop make image` 将桌面链接进镜像，`-DXINM_DESKTOP` 控制内核走图形启动路径。
+- 截图：[桌面](docs/screenshots/x86_64-desktop-0.3.png)、[开始菜单](docs/screenshots/x86_64-desktop-start-0.3.png)。
 
 ### 兼容层
 
@@ -54,6 +62,8 @@ XinM_Kernel 是一个从零实现的自研内核与操作系统工程：自研 U
 
 ```sh
 make all          # x86_64 + i686 + ARM64 内核与三个 UEFI 引导器
+make image        # 生成 x86_64 ESP 镜像（headless）
+make image DESKTOP_DIR=../XinM_Desktop  # 带图形桌面的 x86_64 镜像
 make image-all    # 生成三张 ESP 镜像
 make data         # 生成 128 MiB exFAT 数据盘
 make linux-test   # 生成静态 Linux 测试 ELF
@@ -72,10 +82,10 @@ build/data.img     build/linux-hello   build/win-hello.exe
 
 更完整的依赖、QEMU 命令与测试步骤见 [docs/BUILD.md](docs/BUILD.md) 和 [docs/TESTING.md](docs/TESTING.md)。
 
-## 已知限制（0.2 必须如实说明）
+## 已知限制（0.3 必须如实说明）
 
-1. **NTFS 与 ReFS 没有驱动**。ReFS 规格未公开，工程上不做“看似能挂载”的假实现；NTFS 系统根仍是 0.3 目标。当前系统根是 ramfs，ESP 是 FAT32，数据盘是 exFAT。
-2. **FAT12/FAT16 只读**，FAT32 没有 create/unlink（ESP 只读语义）；目录 `rm` 不是递归删除。
+1. **NTFS 与 ReFS 没有驱动**。ReFS 规格未公开，工程上不做“看似能挂载”的假实现；NTFS 系统根仍是 0.4 目标。当前系统根是 ramfs，ESP 是 FAT32，数据盘是 exFAT。
+2. FAT 说明：FAT12/FAT16 已支持读写/创建/删除，FAT32 已支持 create/unlink，exFAT 目录 `rm` 为递归删除；长文件名仍只支持 8.3（FAT）与 ASCII 名称（exFAT）。
 3. **Linux personality 只支持 x86_64、静态 ELF64 ET_EXEC**；不支持 PIE、动态链接器、完整 clone/线程；i686/ARM64 上 `linux` 明确报 `cannot load ELF`。
 4. **Windows 只支持 PE32+ console 与最小导入层**；不支持 PE32、GUI、完整 Win32 API、msvcrt、TLS、SEH。
 5. **x64emu 是 BETA 指令子集**；未实现 SSE/AVX/AVX2，遇到未知 opcode 终止；只有 i686/x86_64 构建包含它。
@@ -87,6 +97,7 @@ build/data.img     build/linux-hello   build/win-hello.exe
 ```text
 bootloader/        UEFI 引导器（common/x86_64/ia32/arm64）
 kernel/            内核：arch、core、mm、fs、drivers、compat
+desktop 可选      XinM_Desktop 外部仓库（DESKTOP_DIR）
 userland/          init 与 Shell（三架构）
 tools/             mkexfat.py、Linux/Windows 测试程序
 docs/              架构、构建、测试、状态、截图与运行日志

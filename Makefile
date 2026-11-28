@@ -15,6 +15,14 @@ BOOTCFLAGS  := --target=x86_64-pc-windows-msvc -ffreestanding -fno-stack-protect
                -Wno-unused-parameter -Ibootloader/include -Iinclude
 LD          := ld
 LLD         := lld-link
+ZIG         ?= $(shell command -v zig 2>/dev/null || echo /home/user/.local/lib/python3.12/site-packages/ziglang/zig)
+XINM_ZIG    := $(if $(shell command -v clang 2>/dev/null),0,1)
+ifeq ($(XINM_ZIG),1)
+BOOTCC      := $(ZIG) cc
+BOOTCFLAGS  := -target x86_64-windows -ffreestanding -fno-stack-protector \
+               -fno-builtin -mno-red-zone -O2 -g -Wall -Wextra \
+               -Wno-unused-parameter -Defi_main=EfiMain -Ibootloader/include -Iinclude
+endif
 LIBGCC64    := $(shell gcc -print-libgcc-file-name)
 
 X64_OBJ := $(OUT)/x64/obj
@@ -43,6 +51,7 @@ X64_KSRCS := \
     kernel/core/elfuser.c \
     kernel/core/timer.c \
     kernel/drivers/keyboard.c \
+    kernel/drivers/mouse.c \
     kernel/drivers/block.c \
     kernel/drivers/pci.c \
     kernel/drivers/virtio_blk.c \
@@ -59,6 +68,18 @@ X64_KSRCS := \
     kernel/drivers/uart16550.c
 
 X64_KOBJS := $(patsubst kernel/%.c,$(X64_OBJ)/%.o,$(patsubst kernel/%.S,$(X64_OBJ)/%.o,$(X64_KSRCS)))
+
+# XinM_Desktop is a separate repository.  Point DESKTOP_DIR at a checkout to
+# link the graphical compositor into the kernel image; leave it empty for a
+# headless kernel + userland shell build.
+DESKTOP_DIR ?=
+ifneq ($(strip $(DESKTOP_DIR)),)
+KCFLAGS64 += -DXINM_DESKTOP -I$(DESKTOP_DIR)/include
+X64_KOBJS += $(X64_OBJ)/desktop/desktop.o $(X64_OBJ)/desktop/ttf.o
+$(X64_OBJ)/desktop/%.o: $(DESKTOP_DIR)/src/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(filter-out -mno-sse -mno-mmx,$(KCFLAGS64)) -msse2 -mfpmath=sse -c $< -o $@
+endif
 
 X64_BSRCS := \
     bootloader/common/util.c \
@@ -100,7 +121,11 @@ $(X64_BIN)/xinm_x86_64.elf: $(X64_KOBJS) kernel/arch/x86_64/linker.ld
 	$(LD) -T kernel/arch/x86_64/linker.ld -o $@ $(X64_KOBJS) $(LIBGCC64)
 
 $(X64_BIN)/BOOTX64.EFI: $(X64_BOBJS)
+ifeq ($(XINM_ZIG),1)
+	$(ZIG) cc -target x86_64-windows -nostdlib -Wl,--subsystem=efi_application -Wl,--entry,EfiMain -o $@ $(X64_BOBJS)
+else
 	$(LLD) /subsystem:efi_application /entry:efi_main /nodefaultlib /machine:x64 /out:$@ $(X64_BOBJS)
+endif
 
 $(X64_UOBJ)/start.o: userland/lib/start_x86_64.S
 	@mkdir -p $(dir $@)
@@ -125,20 +150,27 @@ linux-test:
 
 win-test:
 	@mkdir -p $(OUT)
-	@x86_64-w64-mingw32-gcc -nostdlib -fno-stack-protector -Wl,-e,entry -o $(OUT)/win-hello.exe tools/win/win_hello.c -lkernel32
-	@echo "Windows test PE: $(OUT)/win-hello.exe"
+	@if command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then \
+	  x86_64-w64-mingw32-gcc -nostdlib -fno-stack-protector -Wl,-e,entry -o $(OUT)/win-hello.exe tools/win/win_hello.c -lkernel32; \
+	  echo "Windows test PE: $(OUT)/win-hello.exe"; \
+	elif [ -f build/win-hello.exe ]; then \
+	  cp build/win-hello.exe $(OUT)/win-hello.exe; echo "Windows test PE: reused build/win-hello.exe"; \
+	else echo "win-test: mingw not installed and no prebuilt PE" >&2; exit 1; fi
 
 image: x64 linux-test win-test
 	@mkdir -p $(OUT)
 	@rm -f $(OUT)/esp-x64.img
 	@truncate -s 64M $(OUT)/esp-x64.img
 	@mkfs.vfat -F 32 -n XINMESP $(OUT)/esp-x64.img >/dev/null
-	@mmd -i $(OUT)/esp-x64.img ::/EFI ::/EFI/BOOT ::/EFI/XinM ::/bin
+	@mmd -i $(OUT)/esp-x64.img ::/EFI ::/EFI/BOOT ::/EFI/XinM ::/bin ::/fonts
 	@mcopy -i $(OUT)/esp-x64.img $(X64_BIN)/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
 	@mcopy -i $(OUT)/esp-x64.img $(X64_BIN)/xinm_x86_64.elf ::/EFI/XinM/xinm_x86_64.elf
 	@mcopy -i $(OUT)/esp-x64.img $(X64_BIN)/init_x86_64.elf ::/EFI/XinM/init_x86_64.elf
 	@mcopy -i $(OUT)/esp-x64.img $(OUT)/linux-hello ::/bin/LXHELLO.BIN
 	@mcopy -i $(OUT)/esp-x64.img $(OUT)/win-hello.exe ::/bin/WINH.EXE
+ifneq ($(strip $(DESKTOP_DIR)),)
+	@mcopy -i $(OUT)/esp-x64.img $(DESKTOP_DIR)/assets/UI.TTF ::/fonts/UI.TTF
+endif
 	@echo "ESP image: $(OUT)/esp-x64.img"
 
 run-x64: image data

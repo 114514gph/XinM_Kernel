@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.0 (Nexus) - 2026-11-28
+
+### Added
+
+- 独立 `XinM_Desktop` 图形桌面仓：1920×1080 内核态合成器、TTF 矢量字体、窗口管理器、任务栏、开始菜单、文件管理器、终端、文本编辑器、设置、计算器、图片查看器、时钟与桌面挂件。
+- 内核通过 `DESKTOP_DIR` 以外部组件链接桌面；未设置时保持 headless 内核 + ring3 Shell 构建。
+- `XinM_OS` superproject：用 git submodule 引用 `XinM_Kernel` 与 `XinM_Desktop`，一条命令构建带桌面的镜像。
+- FAT12/FAT16 从只读扩展为读写：创建、删除、扩展写、子目录与 FAT 双副本同步。
+- FAT32 增加 create/unlink、8.3 短名目录项写入与簇链释放。
+- exFAT 目录删除改为递归删除，先清空子项再释放目录簇。
+- x86_64 UEFI 引导器优先选择 1920×1080 GOP 模式，失败时回退 1280×800/1280×720/1024×768。
+- 桌面截图 `x86_64-desktop-0.3.png` 与开始菜单截图。
+
+### Fixed
+
+- 桌面字体从 8×16 点阵改为 TTF 矢量渲染，修复 1920×1080 下字体模糊、窗口坐标错位与溢出。
+- 修复桌面 `kmalloc` 隐式声明导致的 32 位指针截断与字体加载 page fault。
+- 桌面对象单独启用 SSE2，内核其余代码保持 `-mno-sse`。
+- 修复 `rgba()` BGR 通道交换导致的颜色错误。
+- 编辑器按行渲染并处理 `\r`，Enter 插入换行而不是立即保存。
+
+### Known limitations
+
+- NTFS 完整语义（日志、压缩、加密、配额）与 NTFS 系统根未实现；ReFS 完整读写未实现。不能声称“全文件系统兼容”。
+- Linux 仅 x86_64 静态 ET_EXEC；Windows 仅 PE32+ console 最小导入层；x64emu 仍无 SSE/AVX。
+- 桌面仍无 Unicode shaping、窗口透明度/动画、文本选择/滚动与 GPU 加速。
+
 ## 0.2.0 (Nexus) - 2026-11-28
 
 ### Added

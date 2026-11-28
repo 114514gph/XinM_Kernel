@@ -158,6 +158,6 @@ void ramfs_init(void)
     root->children = etc;
 
     add_file(root, "hello.txt", "Hello from XinM_OS ramfs!\nGenerated at build time by the kernel.\n");
-    add_file(etc, "motd", "Welcome to XinM_OS 0.2.0 (Nexus).\nA self-developed hybrid kernel.\n");
+    add_file(etc, "motd", "Welcome to XinM_OS 0.3.0 (Nexus).\nA self-developed hybrid kernel.\n");
     add_file(etc, "version", "XinM_Kernel 0.1.0 / MengYou Studio\n");
 }

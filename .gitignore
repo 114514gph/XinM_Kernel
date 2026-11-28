@@ -5,3 +5,7 @@ dist/
 *.map
 *.swp
 .DS_Store
+
+build-os/
+/desktop/
+/build-h/

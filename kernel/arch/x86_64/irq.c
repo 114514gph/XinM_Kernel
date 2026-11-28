@@ -7,6 +7,7 @@
 #include "irq.h"
 #include "timer.h"
 #include "keyboard.h"
+#include "mouse.h"
 #include "sched.h"
 #include "uart.h"
 #include "linux.h"
@@ -98,7 +99,7 @@ void exception_dispatch(struct x86_regs *r)
         case 0: timer_irq(); break;
         case 1: keyboard_irq(); break;
         case 4: uart_irq_handler(); break;
-        case 12: break;
+        case 12: mouse_irq(); break;
         default: break;
         }
     }
@@ -120,6 +121,7 @@ void arch_early_init(const boot_info_t *bi)
     pic_init();
     pit_init(100);
     keyboard_init();
+    mouse_init();
     uart_irq_enable();
 }
 

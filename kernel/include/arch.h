@@ -43,7 +43,7 @@
 #error "Unsupported architecture"
 #endif
 
-#define VERSION_STRING  "0.2.0"
+#define VERSION_STRING  "0.3.0"
 #define CODENAME_STRING "Nexus"
 
 static inline void *phys_to_virt(u64 phys)

@@ -17,6 +17,21 @@ static EFI_STATUS get_framebuffer(EFI_SYSTEM_TABLE *st, boot_info_t *bi)
     if (EFI_ERROR(s) || !gop || !gop->Mode || !gop->Mode->Info)
         return EFI_NOT_FOUND;
 
+    /* Prefer a 1920x1080 linear mode for the graphical desktop.  Keep a
+       1280x800 / 1280x720 / 1024x768 fallback for firmware that lacks it. */
+    UINT32 pref[4][2] = {{1920,1080},{1280,800},{1280,720},{1024,768}};
+    int selected = 0;
+    for (UINT32 pi = 0; pi < 4 && !selected; pi++) {
+        for (UINT32 m = 0; m < gop->Mode->MaxMode; m++) {
+            UINTN sz = 0; EFI_GRAPHICS_OUTPUT_MODE_INFORMATION *mi = 0;
+            if (EFI_ERROR(gop->QueryMode(gop, m, &sz, &mi)) || !mi) continue;
+            if (mi->PixelFormat == PixelBltOnly) continue;
+            if (mi->HorizontalResolution == pref[pi][0] &&
+                mi->VerticalResolution == pref[pi][1]) {
+                if (!EFI_ERROR(gop->SetMode(gop, m))) { selected = 1; break; }
+            }
+        }
+    }
     EFI_GRAPHICS_OUTPUT_MODE_INFORMATION *info = gop->Mode->Info;
     if (info->PixelFormat == PixelBltOnly)
         return EFI_UNSUPPORTED;

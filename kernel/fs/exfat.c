@@ -515,6 +515,27 @@ static struct vfs_node *exfat_create(struct vfs_node *dir, const char *name, u8 
     return exfat_make_node(fs, name, attr, first, size, df->first_cluster, off, 1);
 }
 
+static int exfat_unlink(struct vfs_node *dir, const char *name);
+
+static int exfat_remove_contents(struct exfat_file *df)
+{
+    struct vfs_node tmp;
+    memset(&tmp, 0, sizeof(tmp));
+    tmp.priv = df;
+    tmp.type = VFS_DIR;
+    tmp.ops = &exfat_dir_ops;
+    for (u32 guard = 0; guard < 10000; guard++) {
+        char name[VFS_MAX_NAME];
+        u64 size = 0;
+        u8 type = 0;
+        struct readdir_ctx c = { 0, 0, name, &size, &type, 0 };
+        walk_dir(df->fs, df->first_cluster, readdir_cb, &c);
+        if (!c.found) return 0;
+        if (exfat_unlink(&tmp, name) != 0) return -1;
+    }
+    return -1;
+}
+
 static int exfat_unlink(struct vfs_node *dir, const char *name)
 {
     struct exfat_file *df = dir->priv;
@@ -523,6 +544,9 @@ static int exfat_unlink(struct vfs_node *dir, const char *name)
     walk_dir(df->fs, df->first_cluster, lookup_cb, &lc);
     if (!lc.result) return -1;
     struct exfat_file *ff = lc.result->priv;
+    if ((ff->attr & EXFAT_ATTR_DIR) && ff->first_cluster) {
+        if (exfat_remove_contents(ff) != 0) return -1;
+    }
     u8 *buf = kmalloc(ff->fs->cluster_bytes);
     if (!buf) return -1;
     if (read_cluster(ff->fs, ff->dir_cluster, buf) != 0) { kfree(buf); return -1; }

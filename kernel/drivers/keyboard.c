@@ -5,6 +5,10 @@
 #include "io.h"
 #include "console.h"
 #include "kprintf.h"
+#ifdef XINM_DESKTOP
+#include "desktop.h"
+extern int g_desktop_active;
+#endif
 
 static int shift;
 static int ctrl;
@@ -52,6 +56,9 @@ void keyboard_irq(void)
     if (caps && c >= 'A' && c <= 'Z' && shift) c = (char)(c - 'A' + 'a');
     if (ctrl && (c == 'l' || c == 'L')) { console_clear(); return; }
     if (ctrl && (c == 'c' || c == 'C')) { console_input_feed(3); return; }
+#ifdef XINM_DESKTOP
+    if (g_desktop_active) { if (c) desktop_input_char(c); return; }
+#endif
     if (c) console_input_feed(c);
 }
 

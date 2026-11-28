@@ -1,0 +1,145 @@
+[2J[01;01H[=3h[2J[01;01HBdsDxe: failed to load Boot0001 "UEFI QEMU DVD-ROM QM00005 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x2,0xFFFF,0x0): Not Found
+BdsDxe: loading Boot0002 "UEFI Non-Block Boot Device" from PciRoot(0x0)/Pci(0x3,0x0)
+BdsDxe: starting Boot0002 "UEFI Non-Block Boot Device" from PciRoot(0x0)/Pci(0x3,0x0)
+[1m[37m[40m[boot 1] UEFI loader initialized
+
+XinM Bootloader v1.0 (x86_64 UEFI, self-developed)
+Copyright (c) 2026 MengYou Studio
+[boot 2] opening boot volume
+[boot 3] loading kernel ELF
+Kernel loaded at phys 0x000000003dc00000, virt 0xffffffff80000000, entry 0xffffffff80000000
+[boot 4] loading userland init ELF
+[boot 5] allocating kernel stack
+[boot 6] preparing bootinfo
+[boot 7] building paging structures
+[boot 8] capturing final UEFI memory map
+Handing control to XinM_Kernel...
+
+  __  ___             _  __                    
+  \ \/ (_)_ __  _ __ | |/ /__ _ _ __ ___   ___ 
+   \  /| | '_ \| '_ \| ' </ _` | '__/ _ \ / __|
+   /  \| | | | | | | | . \ (_| | | |  __/ \__ \
+  /_/\_\_|_| |_|_| |_|_|\_\__,_|_|  \___| |___/
+
+XinM_Kernel 0.3.0 (Nexus) - x86_64
+Copyright (c) 2026 MengYou Studio. All rights reserved.
+
+[boot] 01  UEFI handoff and bootinfo validation
+[boot] magic ok, version 1, boot_info @ phys 3e905018
+[boot] kernel phys 3dc00000 virt ffffffff80000000 size 2153 KiB
+[boot] memory map entries: 124
+[boot] framebuffer: 1920x1080 pitch 7680 format 1
+[boot] ACPI RSDP: 3fb7d014
+[boot] init ELF: phys 3e023018 size 119176
+[boot] 02  physical memory manager (PMM)
+
+[mm] initializing physical memory...
+[pmm] 4096 MiB managed, 1036952 KiB free (259238 pages)
+[boot] 03  virtual memory manager (VMM)
+[vmm] kernel PML4 @ 100000 (was 3e904000)
+[boot] 04  kernel slab heap
+[heap] test alloc 128=0xffff800000101f20 8192=0xffff800000102020
+[heap] used=0 KiB total-free=16 KiB
+[boot] 05  architecture setup: GDT/IDT/PIC/timer
+[init] arch...
+[boot] 06  scheduler core
+[init] sched...
+[sched] priority scheduler online, idle pid 1
+[boot] 07  block layer
+[init] block/pci...
+[boot] 08  PCI configuration enumeration
+[pci] enumerated 8 functions
+[boot] 09  virtio block device driver
+[virtio] probing...
+[virtio-blk] found 1af4:1001 at 00:03.0 bar0=00006081
+[blk] registered virtio0: 131072 sectors of 512 bytes
+[virtio-blk] virtio0 capacity 64 MiB
+[virtio-blk] found 1af4:1001 at 00:04.0 bar0=00006001
+[blk] registered virtio1: 262144 sectors of 512 bytes
+[virtio-blk] virtio1 capacity 128 MiB
+[boot] 10  virtual filesystem (VFS)
+[init] vfs...
+[vfs] root mounted, 1 mount points
+[boot] 11  mounting filesystems
+[exfat] virtio1 mounted at /mnt/data, 32733 clusters of 4096 bytes
+[fat32] virtio0 mounted at /mnt/esp, 129152 clusters of 512 bytes
+[boot] 12  loading userland init ELF
+[user] init ELF load ok, pid 2
+[boot] 13  creating kernel worker tasks
+[sched] created workers pid 3/4, tasks=5
+[boot] 14  starting preemptive scheduler
+
+[boot] ===== boot sequence summary =====
+[boot] 01  UEFI handoff and bootinfo validation [ OK ]
+[boot] 02  physical memory manager (PMM)    [ OK ]
+[boot] 03  virtual memory manager (VMM)     [ OK ]
+[boot] 04  kernel slab heap                 [ OK ]
+[boot] 05  architecture setup: GDT/IDT/PIC/timer [ OK ]
+[boot] 06  scheduler core                   [ OK ]
+[boot] 07  block layer                      [ OK ]
+[boot] 08  PCI configuration enumeration    [ OK ]
+[boot] 09  virtio block device driver       [ OK ]
+[boot] 10  virtual filesystem (VFS)         [ OK ]
+[boot] 11  mounting filesystems             [ OK ]
+[boot] 12  loading userland init ELF        [ OK ]
+[boot] 13  creating kernel worker tasks     [ OK ]
+[boot] 14  starting preemptive scheduler    [ OK ]
+[boot] ===== 14 stages completed =====
+
+[sched] starting preemptive scheduler...
+
+
+============================================
+  XinM_OS userland / init (ring 3)
+  Copyright (c) 2026 MengYou Studio
+============================================
+
+Running on XinM_OS 0.3.0 (x86_64), pid 2
+
+[demo] uname:
+sysname : XinM_OS
+release : 0.3.0
+machine : x86_64
+
+[demo] ls /:
+d mnt
+- hello.txt
+d etc
+d tmp
+d dev
+
+[demo] cat /etc/motd:
+Welcome to XinM_OS 0.3.0 (Nexus).
+A self-developed hybrid kernel.
+
+[demo] data volume:
+- README.TXT
+- HELLO.TXT
+- NOTES.TXT
+
+[demo] sysinfo:
+memory total : 1041984 KiB
+memory free  : 1036036 KiB
+
+Type 'help' for commands. XinM> [sched] worker-A completed after 8 ticks
+[sched] worker-B completed after 8 ticks
+ls /mnt/data
+- README.TXT
+- HELLO.TXT
+- NOTES.TXT
+XinM> mkdir /mnt/data/D1
+XinM> mkdir /mnt/data/D1/D2
+XinM> write /mnt/data/D1/F1.TXT one
+XinM> write /mnt/data/D1/D2/F2.TXT two
+XinM> ls /mnt/data/D1
+d D2
+- F1.TXT
+XinM> ls /mnt/data/D1/D2
+- F2.TXT
+XinM> cat /mnt/data/D1/D2/F2.TXT
+twoXinM> rm /mnt/data/D1
+XinM> ls /mnt/data
+- README.TXT
+- HELLO.TXT
+- NOTES.TXT
+XinM> qemu-system-x86_64: terminating on signal 15 from pid 7220 (timeout)

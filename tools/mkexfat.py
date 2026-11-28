@@ -158,7 +158,10 @@ def main():
         # File payloads, each contiguous and NoFatChain.  README and HELLO.
         readme = b'XinM_OS native data volume.\r\nThis disk is mounted through virtio-blk + exFAT.\r\n'
         hello = b'Hello from the XinM_OS exFAT data volume.\r\n'
-        files = [('README.TXT', readme), ('HELLO.TXT', hello)]
+        notes = (b'Welcome to XinM_Desktop.\r\n'
+                 b'This note is stored on the exFAT data volume.\r\n'
+                 b'Edit it with the Text Editor and press Save.\r\n')
+        files = [('README.TXT', readme), ('HELLO.TXT', hello), ('NOTES.TXT', notes)]
         next_cluster = FILE_BASE
         file_info = []
         for name, data in files:

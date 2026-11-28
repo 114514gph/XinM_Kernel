@@ -1,52 +1,44 @@
-# XinM_Kernel 0.2.0 (Nexus) 状态
+# XinM_Kernel 0.3.0 (Nexus) 状态
 
 日期：2026-11-28  
-工程根：`XinM_Kernel`
+工程根：`XinM_Kernel`（桌面为独立仓库 `XinM_Desktop`，集成仓为 `XinM_OS`）
 
 ## 结论
 
-0.2.0 已完成三架构启动、统一 14 阶段启动日志、FAT32/exFAT 数据盘、FAT12/16 只读挂载、x86_64 Linux 静态 ELF、PE32+ 最小 Win32、i686 x64emu 实测，以及 IA32 长模式提升。NTFS/ReFS 未实现，不能把 0.2 宣称为“全文件系统兼容”。
+0.3.0 在三架构启动、图形桌面、FAT 写能力上完成一轮可验证交付：1920×1080 TTF 桌面在 QEMU 实拍可交互；FAT12/FAT16 支持创建/写入/删除；FAT32 支持 create/unlink；exFAT 支持递归删除。NTFS 与 ReFS 仍未实现，不能把 0.3 宣称为“全文件系统兼容”。
 
 ## 实测矩阵
 
 | 场景 | 命令/配置 | 结果 |
 |---|---|---|
-| x86_64 UEFI 启动 | OVMF 4M + `-cpu max` | `XinM_Kernel 0.2.0 (Nexus) - x86_64`，14 阶段全部 OK |
-| x86_64 exFAT | `ls/cat/write/mkdir/cp/rm /mnt/data` | 读写、建目录、复制、删除通过 |
-| x86_64 Linux ELF | `linux /mnt/esp/bin/LXHELLO.BIN` | 输出 `Hello from a real static Linux ELF running under XinM_OS.` |
-| x86_64 PE32+ | `win /mnt/esp/bin/WINH.EXE` | 输出 `Hello from a real Windows PE running under XinM_OS.`，导入 ExitProcess/GetStdHandle/WriteFile |
-| x86_64 x64emu | `x64test /mnt/esp/bin/LXHELLO.BIN` | 解释执行并 `program exited with 0` |
-| i686 32 位启动 | OVMF32 + `-cpu qemu32` | `XinM_Kernel 0.2.0 (Nexus) - i686`，14 阶段全部 OK |
-| i686 x64emu | `x64test /mnt/esp/bin/LXHELLO.BIN` | 通过；纯 32 位 CPU 上解释执行 x86-64 测试 ELF |
-| i686 Linux/Windows | `linux` / `win` | 明确 `cannot load`，未伪装成功 |
-| ARM64 启动 | AAVMF + `cortex-a57` | `XinM_Kernel 0.2.0 (Nexus) - arm64`，14 阶段全部 OK |
-| ARM64 exFAT | demo `ls /mnt/data` | 列出 README.TXT/HELLO.TXT；exFAT 挂载日志正常 |
-| IA32 长模式提升 | OVMF32 + `-cpu max` | 用户态显示 `Running on XinM_OS 0.2.0 (x86_64)` |
-| FAT16 只读 | 64 MiB FAT16 盘 + `ls/cat` | 列出并读取 `F16.TXT`；`write` 返回 `cannot open` |
+| x86_64 图形桌面 | OVMF 4M + `-vga std` + `DESKTOP_DIR` | `[desktop] framebuffer 1920x1080, ttf on`，三窗口/任务栏/开始菜单可交互 |
+| x86_64 headless | `make BUILD=build-h image` | 14 阶段启动 OK，ring3 Shell 正常 |
+| x86_64 FAT32 create/unlink | `write/ls/cat/rm /mnt/esp/FATTEST.TXT` | 写入、读取、删除均通过 |
+| FAT12 读写 | 1.44 MiB FAT12 盘挂 `/mnt/data` | `cat/write/mkdir/touch/rm` 全部通过 |
+| FAT16 读写 | 32 MiB FAT16 盘挂 `/mnt/data` | `cat/write/mkdir/touch/rm` 全部通过 |
+| exFAT 递归删除 | `mkdir D1/D2` + 写文件 + `rm D1` | 子目录与文件全部删除，根目录恢复 |
+| Linux ELF | `linux /mnt/esp/bin/LXHELLO.BIN` | 静态 ELF64 运行并输出 |
+| Windows PE32+ | `win /mnt/esp/bin/WINH.EXE` | 最小 Win32 console 导入层运行 |
+| x64emu | `x64test /mnt/esp/bin/LXHELLO.BIN` | 解释执行并退出 0 |
+| i686 / ARM64 | 0.2 回归路径 | 启动与基础 Shell 仍可用；未在本轮重跑桌面 |
 
-截图：[x86_64](screenshots/x86_64-0.2.png)、[i686](screenshots/i686-0.2.png)、[arm64](screenshots/arm64-0.2.png)、[IA32→x64](screenshots/ia32-to-x64-0.2.png)。  
-串口日志：[x64](logs/run-x64.log)、[i686](logs/run-i686.log)、[arm64](logs/run-arm64.log)、[IA32 长模式](logs/run-ia32-long.log)。
+截图：[桌面](screenshots/x86_64-desktop-0.3.png)、[开始菜单](screenshots/x86_64-desktop-start-0.3.png)。  
+QEMU 串口验证记录：`docs/logs/run-fat12-0.3.log`、`docs/logs/run-fat16-0.3.log`、`docs/logs/run-fat32-0.3.log`、`docs/logs/run-exfat-0.3.log`（由本轮 QEMU 输出整理）。
 
-## 0.2.0 新增/修复
+## 0.3.0 新增/修复
 
-- 新增 `kernel/fs/exfat.c`、`tools/mkexfat.py`，数据盘挂载到 `/mnt/data`。
-- 新增 `kernel/fs/fat12.c`，FAT12/16 只读，作为 exFAT/FAT32 失败后的回退。
-- 新增 Linux x86_64 personality 与 `SYSCALL` 入口、ELF64 加载器和初始栈。
-- 新增 PE32+ 加载器与 Win32 导入 stub，IDT 向量 `0x82`。
-- 新增 x64emu 解释器与 `SYS_X64TEST`；i686 构建加入解释器源。
-- 新增 14 阶段 `bootlog`，三架构均在 `sched_start()` 前输出。
-- 修复 `loader_stage()` 的 `char buf[8]` 溢出为 `char buf[16]`。
-- 修复 `vfs_get_page()` 返回物理地址未屏蔽 NX 位导致的非规范地址 GP。
-- 移除 4096 字节堆 size class，改为多页 large 分配，避免 `cache_grow` count=0。
-- 修复 PE IAT 双重页内偏移，Windows PE 可正确跳到导入 stub。
-- 修复 Linux 初始栈 argv/envp/AT_RANDOM 误写内核指针。
-- 实现僵尸任务回收，`ps` 不再长期显示 worker/子进程 ZOMBIE。
+- 新增独立 `XinM_Desktop` 图形桌面：1920×1080 合成器、TTF 字体、窗口管理器、任务栏、开始菜单、文件管理器、终端、编辑器、设置、计算器、图片查看器、时钟、存储挂件、三主题。
+- 内核 `DESKTOP_DIR` 外部组件构建；无桌面时保持 headless 内核。
+- FAT12/FAT16 读写、创建、删除、扩展写；FAT 双副本同步。
+- FAT32 create/unlink、目录项写入、簇链释放。
+- exFAT 递归目录删除。
+- UEFI GOP 1920×1080 优先选择与回退链。
 
 ## 未完成 / 下一步
 
-1. NTFS 只读/读写驱动与 NTFS 系统根（0.3 主线）。
-2. ReFS 实验性只读或明确“不支持”边界（规格不公开，需先做可行性验证）。
-3. FAT12/FAT16 写支持；FAT32 create/unlink；exFAT 目录递归删除。
-4. Linux `clone`、PIE/动态链接器、更多 syscall；Windows PE32/GUI/msvcrt。
-5. x64emu SSE/AVX 与更完整的 opcode 覆盖；ARM64 Shell 输入稳定性。
+1. NTFS 完整语义（日志、压缩、加密、配额、系统根）与 ReFS 完整读写；两者均未实现。
+2. Linux `clone`、PIE、动态链接器与更多 syscall。
+3. Windows PE32、GUI、msvcrt、TLS、SEH 与更完整的 kernel32。
+4. x64emu SSE/AVX/AVX2 与更完整 opcode 覆盖。
+5. 桌面 Unicode shaping、文本选择/滚动、窗口动画/透明度、GPU 加速。
 6. 安全加固：用户指针校验、W^X、SMEP/SMAP/PAN、KASLR。

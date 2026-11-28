@@ -145,6 +145,8 @@ void *console_fb_base(void) { return g_fb; }
 u32 console_fb_width(void) { return g_fb_w; }
 u32 console_fb_height(void) { return g_fb_h; }
 u32 console_fb_pitch(void) { return g_fb_pitch; }
+u32 console_fb_format(void) { return (u32)g_fb_format; }
+void console_set_graphics(int on) { if (on) g_fb = 0; }
 
 void console_redraw(void)
 {

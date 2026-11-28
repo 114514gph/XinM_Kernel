@@ -19,6 +19,9 @@
 #include "fat32.h"
 #include "exfat.h"
 #include "fat12.h"
+#if defined(__x86_64__) && defined(XINM_DESKTOP)
+#include "desktop.h"
+#endif
 
 boot_info_t *g_boot_info;
 
@@ -122,6 +125,11 @@ void kmain_early(u64 bootinfo_phys)
 
     boot_stage("loading userland init ELF");
     struct task *init_task = NULL;
+#if defined(__x86_64__) && defined(XINM_DESKTOP)
+    if (desktop_start() == 0) {
+        kprintf("[desktop] graphical desktop owns the framebuffer; userland shell skipped\n");
+    } else
+#endif
     if (g_boot_info->initrd_phys && g_boot_info->initrd_size) {
         int r = elf_load_user_image(phys_to_virt(g_boot_info->initrd_phys),
                                    (size_t)g_boot_info->initrd_size, &init_task);

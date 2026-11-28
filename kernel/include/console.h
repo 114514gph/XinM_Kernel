@@ -25,5 +25,7 @@ void *console_fb_base(void);
 u32   console_fb_width(void);
 u32   console_fb_height(void);
 u32   console_fb_pitch(void);
+u32   console_fb_format(void);
+void  console_set_graphics(int on);
 
 #endif

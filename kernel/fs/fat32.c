@@ -46,6 +46,7 @@ struct fat_file {
 
 static struct vfs_ops fat_dir_ops;
 static struct vfs_ops fat_file_ops;
+static struct vfs_node *fat_lookup(struct vfs_node *dir, const char *name);
 static struct fat_fs g_fat_fs[4];
 static int g_fat_count;
 
@@ -107,15 +108,62 @@ static int fat_set(struct fat_fs *fs, u32 cluster, u32 value)
     return 0;
 }
 
+static int fat_zero_cluster(struct fat_fs *fs, u32 cluster)
+{
+    u8 zero[512];
+    memset(zero, 0, sizeof(zero));
+    u64 lba = (u64)fs->data_lba + (u64)(cluster - 2) * fs->sec_per_cluster;
+    for (u32 s = 0; s < fs->sec_per_cluster; s++)
+        if (blk_write(fs->blk, lba + s, 1, zero) != 0) return -1;
+    return 0;
+}
+
 static u32 fat_alloc_cluster(struct fat_fs *fs)
 {
     for (u32 c = 2; c < fs->total_clusters + 2; c++) {
         if ((fs->fat[c] & 0x0FFFFFFFu) == 0) {
-            if (fat_set(fs, c, 0x0FFFFFFFu) == 0) return c;
+            if (fat_set(fs, c, 0x0FFFFFFFu) == 0) {
+                fat_zero_cluster(fs, c);
+                return c;
+            }
             return 0;
         }
     }
     return 0;
+}
+
+static void fat_free_chain(struct fat_fs *fs, u32 first)
+{
+    u32 guard = 0;
+    while (first >= 2 && first < FAT_EOC && guard++ < 100000) {
+        u32 next = fat_next(fs, first);
+            fat_set(fs, first, 0);
+        first = next;
+    }
+}
+
+static u32 fat_new_dir_cluster(struct fat_fs *fs, u32 parent_cluster)
+{
+    u32 c = fat_alloc_cluster(fs);
+    if (!c) return 0;
+    u8 *buf = (u8 *)kmalloc(fs->cluster_bytes);
+    if (!buf) { fat_set(fs, c, 0); return 0; }
+    memset(buf, 0, fs->cluster_bytes);
+    /* "." */
+    memset(buf, ' ', 11); buf[0] = '.'; buf[11] = FAT_ATTR_DIR;
+    buf[0x14] = (u8)(c >> 16); buf[0x15] = (u8)(c >> 24);
+    buf[0x1A] = (u8)c; buf[0x1B] = (u8)(c >> 8);
+    /* ".." */
+    memset(buf + 32, ' ', 11); buf[32] = '.'; buf[33] = '.'; buf[43] = FAT_ATTR_DIR;
+    if (parent_cluster < 2) parent_cluster = 0;
+    buf[32 + 0x14] = (u8)(parent_cluster >> 16);
+    buf[32 + 0x15] = (u8)(parent_cluster >> 24);
+    buf[32 + 0x1A] = (u8)parent_cluster;
+    buf[32 + 0x1B] = (u8)(parent_cluster >> 8);
+    int r = fat_write_cluster(fs, c, buf);
+    kfree(buf);
+    if (r != 0) { fat_set(fs, c, 0); return 0; }
+    return c;
 }
 
 typedef int (*fat_dir_cb)(void *ctx, const char *name, u8 attr,
@@ -310,6 +358,135 @@ static ssize_t fat_write(struct vfs_node *node, const void *buf, size_t len, u64
     return (ssize_t)len;
 }
 
+static void fat_make_83(const char *name, char out[11], u8 *ntres)
+{
+    memset(out, ' ', 11);
+    *ntres = 0;
+    int i = 0, b = 0;
+    while (name[i] && name[i] != '.' && b < 8) {
+        char c = name[i++];
+        if (c >= 'a' && c <= 'z') { c = (char)(c - 'a' + 'A'); *ntres |= 0x08; }
+        if (c == ' ' || c == '/' || c == '\\') break;
+        out[b++] = c;
+    }
+    while (name[i] && name[i] != '.') i++;
+    if (name[i] == '.') i++;
+    int e = 8;
+    while (name[i] && e < 11) {
+        char c = name[i++];
+        if (c >= 'a' && c <= 'z') { c = (char)(c - 'a' + 'A'); *ntres |= 0x10; }
+        if (c == ' ' || c == '/' || c == '\\') break;
+        out[e++] = c;
+    }
+}
+
+static int fat_write_entry(struct fat_fs *fs, u32 lba, u32 off,
+                           const char *name, u8 attr, u32 cluster, u32 size)
+{
+    u8 sec[512];
+    if (blk_read(fs->blk, lba, 1, sec) != 0) return -1;
+    u8 *e = sec + off;
+    char n83[11]; u8 nt = 0;
+    fat_make_83(name, n83, &nt);
+    memcpy(e, n83, 11);
+    e[11] = attr;
+    e[12] = nt;
+    memset(e + 13, 0, 8);
+    e[0x14] = (u8)(cluster >> 16);
+    e[0x15] = (u8)(cluster >> 24);
+    e[0x1A] = (u8)cluster;
+    e[0x1B] = (u8)(cluster >> 8);
+    e[0x1C] = (u8)size; e[0x1D] = (u8)(size >> 8);
+    e[0x1E] = (u8)(size >> 16); e[0x1F] = (u8)(size >> 24);
+    return blk_write(fs->blk, lba, 1, sec);
+}
+
+static int fat_find_free_entry(struct fat_fs *fs, u32 dir_cluster,
+                               u32 *out_lba, u32 *out_off)
+{
+    u8 sec[512];
+    u32 cluster = dir_cluster, last = 0, guard = 0;
+    while (cluster >= 2 && cluster < FAT_EOC && guard++ < 100000) {
+        last = cluster;
+        u64 lba0 = (u64)fs->data_lba + (u64)(cluster - 2) * fs->sec_per_cluster;
+        for (u32 s = 0; s < fs->sec_per_cluster; s++) {
+            if (blk_read(fs->blk, lba0 + s, 1, sec) != 0) return -1;
+            for (u32 i = 0; i < 16; i++) {
+                u8 *e = sec + i * 32;
+                if (e[0] == 0x00 || e[0] == 0xE5) {
+                    *out_lba = (u32)(lba0 + s); *out_off = i * 32;
+                    return 0;
+                }
+            }
+        }
+        cluster = fat_next(fs, cluster);
+    }
+    if (!last) return -1;
+    u32 c = fat_alloc_cluster(fs);
+    if (!c) return -1;
+    fat_set(fs, last, c);
+    fat_set(fs, c, 0x0FFFFFFF);
+    *out_lba = (u32)((u64)fs->data_lba + (u64)(c - 2) * fs->sec_per_cluster);
+    *out_off = 0;
+    return 0;
+}
+
+static struct vfs_node *fat_create(struct vfs_node *dir, const char *name, u8 type)
+{
+    struct fat_file *df = dir ? (struct fat_file *)dir->priv : NULL;
+    if (!df || !(df->attr & FAT_ATTR_DIR) || !name || !*name) return NULL;
+    struct fat_fs *fs = df->fs;
+    u32 lba = 0, off = 0;
+    if (fat_find_free_entry(fs, df->first_cluster, &lba, &off) != 0) return NULL;
+
+    u8 attr = (type == VFS_DIR) ? FAT_ATTR_DIR : 0;
+    u32 first = 0;
+    if (type == VFS_DIR) {
+        first = fat_new_dir_cluster(fs, df->first_cluster);
+        if (!first) return NULL;
+    }
+    if (fat_write_entry(fs, lba, off, name, attr, first, 0) != 0) {
+        if (first) fat_free_chain(fs, first);
+        return NULL;
+    }
+    return fat_make_node(fs, name, attr, first, 0, lba, off);
+}
+
+static int fat_dir_empty(struct fat_fs *fs, u32 cluster)
+{
+    u8 sec[512];
+    u32 c = cluster, guard = 0;
+    while (c >= 2 && c < FAT_EOC && guard++ < 100000) {
+        u64 lba0 = (u64)fs->data_lba + (u64)(c - 2) * fs->sec_per_cluster;
+        for (u32 s = 0; s < fs->sec_per_cluster; s++) {
+            if (blk_read(fs->blk, lba0 + s, 1, sec) != 0) return 0;
+            for (u32 i = 0; i < 16; i++) {
+                u8 *e = sec + i * 32;
+                if (e[0] == 0x00) return 1;
+                if (e[0] == 0xE5 || e[11] == FAT_ATTR_LFN || e[11] == FAT_ATTR_VOL) continue;
+                if (e[0] == '.' ) continue;
+                return 0;
+            }
+        }
+        c = fat_next(fs, c);
+    }
+    return 1;
+}
+
+static int fat_unlink(struct vfs_node *dir, const char *name)
+{
+    struct vfs_node *n = fat_lookup(dir, name);
+    struct fat_file *ff = n ? (struct fat_file *)n->priv : NULL;
+    if (!ff) return -1;
+    if ((ff->attr & FAT_ATTR_DIR) && !fat_dir_empty(ff->fs, ff->first_cluster)) return -1;
+    u8 sec[512];
+    if (blk_read(ff->fs->blk, ff->dirent_lba, 1, sec) != 0) return -1;
+    sec[ff->dirent_off] = 0xE5;
+    if (blk_write(ff->fs->blk, ff->dirent_lba, 1, sec) != 0) return -1;
+    if (ff->first_cluster >= 2) fat_free_chain(ff->fs, ff->first_cluster);
+    return 0;
+}
+
 struct readdir_ctx { u32 want; u32 idx; char *name; u64 *size; u8 *type; int found; };
 
 static int readdir_cb(void *ctxp, const char *name, u8 attr, u32 cluster,
@@ -365,6 +542,8 @@ static struct vfs_ops fat_dir_ops = {
     .close = fat_dir_close,
     .readdir = fat_readdir,
     .lookup = fat_lookup,
+    .create = fat_create,
+    .unlink = fat_unlink,
 };
 
 static struct vfs_ops fat_file_ops = {
