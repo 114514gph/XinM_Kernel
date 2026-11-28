@@ -1,0 +1,140 @@
+BdsDxe: loading Boot0002 "UEFI Non-Block Boot Device" from VenHw(837DCA9E-E874-4D82-B29A-23FE0E23D1E2,003C000A00000000)
+BdsDxe: starting Boot0002 "UEFI Non-Block Boot Device" from VenHw(837DCA9E-E874-4D82-B29A-23FE0E23D1E2,003C000A00000000)
+[1m[37m[40m[boot 1] UEFI loader initialized
+
+XinM Bootloader v1.0 (ARM64 UEFI, self-developed)
+Copyright (c) 2026 MengYou Studio
+[boot 2] opening boot volume
+[boot 3] loading kernel ELF
+Kernel phys 0x0000000077c00000, virt 0xffff000000000000, entry 0xffff000000000000
+[boot 4] loading userland init ELF
+[boot 5] allocating kernel stack
+[boot 6] preparing bootinfo
+[boot 7] building ARM64 page tables
+[boot 8] capturing final UEFI memory map
+Handing control to XinM_Kernel...
+
+  __  ___             _  __                    
+  \ \/ (_)_ __  _ __ | |/ /__ _ _ __ ___   ___ 
+   \  /| | '_ \| '_ \| ' </ _` | '__/ _ \ / __|
+   /  \| | | | | | | | . \ (_| | | |  __/ \__ \
+  /_/\_\_|_| |_|_| |_|_|\_\__,_|_|  \___| |___/
+
+XinM_Kernel 0.2.0 (Nexus) - arm64
+Copyright (c) 2026 MengYou Studio. All rights reserved.
+
+[boot] 01  UEFI handoff and bootinfo validation
+[boot] magic ok, version 1, boot_info @ phys 780f2018
+[boot] kernel phys 77c00000 virt ffff000000000000 size 2129 KiB
+[boot] memory map entries: 29
+[boot] framebuffer: 800x600 pitch 3200 format 1
+[boot] ACPI RSDP: 78130018
+[boot] init ELF: phys 78103018 size 183840
+[boot] 02  physical memory manager (PMM)
+
+[mm] initializing physical memory...
+[pmm] 2048 MiB managed, 1034008 KiB free (258502 pages)
+[boot] 03  virtual memory manager (VMM)
+[vmm] ARM64 TTBR1 @ 780f0000, TTBR0 @ 780f1000
+[boot] 04  kernel slab heap
+[heap] test alloc 128=0xffff800040000f20 8192=0xffff800040001020
+[heap] used=0 KiB total-free=16 KiB
+[boot] 05  architecture setup: GDT/IDT/PIC/timer
+[init] arch...
+[boot] 06  scheduler core
+[init] sched...
+[sched] priority scheduler online, idle pid 1
+[boot] 07  block layer
+[init] block/pci...
+[boot] 08  PCI configuration enumeration
+[pci] enumerated 0 functions
+[boot] 09  virtio block device driver
+[virtio-mmio] probing QEMU virt slots...
+[blk] registered virtio0: 196608 sectors of 512 bytes
+[virtio-mmio] virtio0 at a003c00 capacity 96 MiB
+[blk] registered virtio1: 262144 sectors of 512 bytes
+[virtio-mmio] virtio1 at a003e00 capacity 128 MiB
+[boot] 10  virtual filesystem (VFS)
+[init] vfs...
+[vfs] root mounted, 1 mount points
+[boot] 11  mounting filesystems
+[exfat] virtio1 mounted at /mnt/data, 32733 clusters of 4096 bytes
+[fat32] virtio0 mounted at /mnt/esp, 193664 clusters of 512 bytes
+[boot] 12  loading userland init ELF
+[user] init ELF load ok, pid 2
+[boot] 13  creating kernel worker tasks
+[sched] created workers pid 3/4, tasks=5
+[boot] 14  starting preemptive scheduler
+
+[boot] ===== boot sequence summary =====
+[boot] 01  UEFI handoff and bootinfo validation [ OK ]
+[boot] 02  physical memory manager (PMM)    [ OK ]
+[boot] 03  virtual memory manager (VMM)     [ OK ]
+[boot] 04  kernel slab heap                 [ OK ]
+[boot] 05  architecture setup: GDT/IDT/PIC/timer [ OK ]
+[boot] 06  scheduler core                   [ OK ]
+[boot] 07  block layer                      [ OK ]
+[boot] 08  PCI configuration enumeration    [ OK ]
+[boot] 09  virtio block device driver       [ OK ]
+[boot] 10  virtual filesystem (VFS)         [ OK ]
+[boot] 11  mounting filesystems             [ OK ]
+[boot] 12  loading userland init ELF        [ OK ]
+[boot] 13  creating kernel worker tasks     [ OK ]
+[boot] 14  starting preemptive scheduler    [ OK ]
+[boot] ===== 14 stages completed =====
+
+[sched] starting preemptive scheduler...
+
+
+============================================
+  XinM_OS userland / init (ring 3)
+  Copyright (c) 2026 MengYou Studio
+============================================
+
+Running on XinM_OS 0.2.0 (arm64), pid 2
+
+[demo] uname:
+sysname : XinM_OS
+release : 0.2.0
+machine : arm64
+
+[demo] ls /:
+d mnt
+- hello.txt
+d etc
+d tmp
+d dev
+
+[demo] cat /etc/motd:
+Welcome to XinM_OS 0.1.0 (Genesis).
+A self-developed hybrid kernel.
+
+[demo] data volume:
+- README.TXT
+- HELLO.TXT
+
+[demo] sysinfo:
+memory total : 1038464 KiB
+memory free  : 1032852 KiB
+
+Type 'help' for commands. XinM> 
+### uname
+uname
+sysname : XinM_OS
+release : 0.2.0
+machine : arm64
+XinM> [sched] worker-A completed after 8 ticks
+[sched] worker-B completed after 8 ticks
+
+### ls /mnt/data
+ls /mnt/data
+- README.TXT
+- HELLO.TXT
+XinM> 
+### cat /mnt/data/README.TXT
+
+### write /mnt/data/ARM.TXT arm-exfat-ok
+
+### cat /mnt/data/ARM.TXT
+
+### df
