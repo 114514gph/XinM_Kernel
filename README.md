@@ -22,6 +22,7 @@ XinM_Kernel 是一个从零实现的自研内核与操作系统工程：自研 U
 | Windows PE32+ / Win32 | 最小 | 否 | 否 | console、导入 stub、少量 kernel32 |
 | x64emu（纯 32 位跑部分 64 位程序） | 可用 | 可用 | 否 | 解释器子集；未实现 SSE/AVX |
 | 原生 Shell | 是 | 是 | 是 | native/bash/cmd/powershell 别名模式 |
+| IPv4 网络栈 | 是 | 否 | 否 | e1000、DHCP、DNS、ICMP、最小 TCP；详见 `docs/NETWORK.md` |
 
 ### 启动与内核
 
