@@ -13,6 +13,9 @@
 #include "vfs.h"
 #include "mm.h"
 #include "pci.h"
+#if defined(__x86_64__)
+#include "net.h"
+#endif
 #include "io.h"
 #include "linux.h"
 #include "win32.h"
@@ -385,6 +388,30 @@ static long do_native(u64 num, u64 a, u64 b, u64 c, u64 d, u64 e)
         return sys_win_spawn((const char *)a);
     case SYS_X64TEST:
         return sys_x64test((const char *)a);
+    case SYS_NETINFO: {
+#if defined(__x86_64__)
+        struct xinm_netinfo *ni = (struct xinm_netinfo *)a;
+        if (!ni) return -EINVAL;
+        const struct net_config *c = net_get_config();
+        const struct net_stats *st = net_get_stats();
+        memset(ni, 0, sizeof(*ni));
+        memcpy(ni->mac, c->mac, 6);
+        ni->ready = (u8)(net_ready() ? 1 : 0);
+        ni->dhcp = c->dhcp;
+        ni->ip = c->ip;
+        ni->mask = c->mask;
+        ni->gateway = c->gateway;
+        ni->dns = c->dns;
+        ni->rx_packets = st->rx_packets;
+        ni->tx_packets = st->tx_packets;
+        ni->rx_bytes = st->rx_bytes;
+        ni->tx_bytes = st->tx_bytes;
+        ni->drop = st->drop;
+        return 0;
+#else
+        (void)a; return -ENOSYS;
+#endif
+    }
     case SYS_REBOOT: {
 #if defined(__aarch64__)
         register u64 x0 __asm__("x0") = 0x84000009ULL; /* PSCI SYSTEM_RESET */
