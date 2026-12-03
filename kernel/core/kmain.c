@@ -16,6 +16,9 @@
 #include "elfuser.h"
 #include "block.h"
 #include "pci.h"
+#if defined(__x86_64__)
+#include "net.h"
+#endif
 #include "fat32.h"
 #include "exfat.h"
 #include "fat12.h"
@@ -140,6 +143,10 @@ void kmain_early(u64 bootinfo_phys)
 
 
     boot_stage("creating kernel worker tasks");
+#if defined(__x86_64__)
+    struct task *netd = task_create_kernel("netd", net_task, NULL, 4);
+    kprintf("[net] service task pid %llu\n", (unsigned long long)(netd ? netd->pid : 0));
+#endif
     struct task *a = task_create_kernel("worker-a", worker_main, "A", 5);
     struct task *b = task_create_kernel("worker-b", worker_main, "B", 6);
     kprintf("[sched] created workers pid %llu/%llu, tasks=%llu\n",
