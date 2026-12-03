@@ -534,6 +534,35 @@ static void do_find(char *args)
     find_dir(full, pat, 1);
 }
 
+static void put_ip(unsigned int ip)
+{
+    putdec((ip >> 24) & 0xFF); putc('.');
+    putdec((ip >> 16) & 0xFF); putc('.');
+    putdec((ip >> 8) & 0xFF); putc('.');
+    putdec(ip & 0xFF);
+}
+
+static void do_net(void)
+{
+    struct xinm_netinfo ni;
+    if (sys_netinfo(&ni) < 0) { err("net", "query failed"); return; }
+    puts("net: ");
+    puts(ni.ready ? "up" : "down");
+    puts(ni.dhcp ? " (DHCP)\n" : " (static)\n");
+    puts("  mac     "); 
+    for (int i = 0; i < 6; i++) {
+        if (i) putc(':');
+        puthexn(ni.mac[i], 2);
+    }
+    puts("\n  ip      "); put_ip(ni.ip); putc('\n');
+    puts("  mask    "); put_ip(ni.mask); putc('\n');
+    puts("  gateway "); put_ip(ni.gateway); putc('\n');
+    puts("  dns     "); put_ip(ni.dns); putc('\n');
+    puts("  rx/tx   "); putdec(ni.rx_packets); putc('/'); putdec(ni.tx_packets);
+    puts(" packets, "); putdec(ni.rx_bytes); putc('/'); putdec(ni.tx_bytes); puts(" bytes\n");
+    puts("  drop    "); putdec(ni.drop); putc('\n');
+}
+
 static void show_help(void)
 {
     puts("XinM shell commands (case-insensitive; aliases included):\n");
@@ -541,6 +570,7 @@ static void show_help(void)
     puts("  files   : ls dir cd chdir pwd cat type mkdir md touch write append rm del cp copy mv move ren stat tree df vol mountinfo\n");
     puts("  search  : grep find wc head\n");
     puts("  process : sleep yield mmap brk shell\n");
+    puts("  network : net\n");
     puts("  compat  : linux win x64test compat\n");
     puts("  aliases : cmd (dir/copy/move/del/ren/md/cls/type/ver), powershell (gci/gc/sc/rm/get-process...)\n");
     puts("  Use 'help' after switching shell mode: shell native|bash|cmd|powershell\n");
@@ -679,6 +709,7 @@ static void run_cmd(char *cmdline)
         else { puts("x64emu: program exited with "); puthexn((unsigned long long)rc, 1); putc('\n'); }
     }
     else if (ci_equal(cmd, "compat")) puts("compat: Linux x86_64 ABI + Win32 PE + x64emu BETA (x64emu only on i686/x64 build)\n");
+    else if (ci_equal(cmd, "net")) do_net();
     else if (ci_equal(cmd, "kill")) err("kill", "process signal API not implemented");
     else {
         puts("unknown command: "); puts(cmd); puts(" (try 'help')\n");
