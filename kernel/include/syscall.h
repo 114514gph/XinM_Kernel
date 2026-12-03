@@ -37,6 +37,7 @@
 #define SYS_LINUX_SPAWN 27
 #define SYS_WIN_SPAWN   28
 #define SYS_X64TEST     30
+#define SYS_NETINFO     31
 
 /* POSIX-compatible syscalls (256..511) */
 #define PSYS_READ       256
@@ -107,6 +108,21 @@ struct xinm_pci_info {
     u8 revision;
     u8 irq;
     u8 reserved[7];
+};
+
+struct xinm_netinfo {
+    u8  mac[6];
+    u8  ready;
+    u8  dhcp;
+    u32 ip;
+    u32 mask;
+    u32 gateway;
+    u32 dns;
+    u64 rx_packets;
+    u64 tx_packets;
+    u64 rx_bytes;
+    u64 tx_bytes;
+    u64 drop;
 };
 
 struct xinm_mount_info {
