@@ -55,6 +55,8 @@ X64_KSRCS := \
     kernel/drivers/block.c \
     kernel/drivers/pci.c \
     kernel/drivers/virtio_blk.c \
+    kernel/net/e1000.c \
+    kernel/net/net.c \
     kernel/mm/heap.c \
     kernel/fs/vfs.c \
     kernel/fs/fat32.c \
@@ -181,6 +183,7 @@ run-x64: image data
 	    -drive if=pflash,format=raw,file=$(OUT)/firmware/OVMF_VARS_4M.fd \
 	    -drive if=virtio,format=raw,file=$(OUT)/esp-x64.img \
 	    -drive if=virtio,format=raw,file=$(OUT)/data.img \
+	    -netdev user,id=n0 -device e1000,netdev=n0 \
 	    -serial mon:stdio -display none -no-reboot
 
 clean:
