@@ -37,6 +37,7 @@ typedef unsigned long size_t;
 #define SYS_LINUX_SPAWN 27
 #define SYS_WIN_SPAWN 28
 #define SYS_X64TEST 30
+#define SYS_NETINFO 31
 #define SYS_MMAP    9
 #define SYS_BRK     8
 #define SYS_REBOOT  12
@@ -85,6 +86,21 @@ struct xinm_task_info {
     u32 priority;
     u32 is_user;
     u32 reserved;
+};
+
+struct xinm_netinfo {
+    unsigned char mac[6];
+    unsigned char ready;
+    unsigned char dhcp;
+    unsigned int ip;
+    unsigned int mask;
+    unsigned int gateway;
+    unsigned int dns;
+    unsigned long long rx_packets;
+    unsigned long long tx_packets;
+    unsigned long long rx_bytes;
+    unsigned long long tx_bytes;
+    unsigned long long drop;
 };
 
 struct xinm_pci_info {
@@ -164,6 +180,7 @@ static inline long sys_readdir(const char *p, long i, struct xinm_dirent *d)
     return sys_call3(SYS_READDIR, (long)p, i, (long)d);
 }
 static inline long sys_sysinfo(struct xinm_sysinfo *s) { return sys_call1(SYS_SYSINFO, (long)s); }
+static inline long sys_netinfo(struct xinm_netinfo *n) { return sys_call1(SYS_NETINFO, (long)n); }
 static inline long sys_mkdir(const char *p) { return sys_call1(SYS_MKDIR, (long)p); }
 static inline long sys_unlink(const char *p) { return sys_call1(SYS_UNLINK, (long)p); }
 static inline long sys_stat(const char *p, struct xinm_stat *s) { return sys_call3(SYS_STAT, (long)p, (long)s, 0); }
