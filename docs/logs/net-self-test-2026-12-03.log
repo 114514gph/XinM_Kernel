@@ -1,0 +1,24 @@
+[net] service task pid 3
+[net] e1000 at PCI 00:02.0 BAR=c1080000 MAC=52:54:00:12:34:56
+[net] e1000 link up
+[net] stack up, mac=52:54:00:12:34:56
+[net] DHCP DISCOVER
+Type 'help' for commands. XinM> [net] DHCP OFFER 10.0.2.15 server 10.0.2.2
+[net] DHCP ACK ip=10.0.2.15 mask=255.255.255.0 gw=10.0.2.2 dns=10.0.2.3
+[net] config ip=10.0.2.15 gw=10.0.2.2 dns=10.0.2.3
+[net] ping 10.0.2.2 ok rtt=0 ms
+[net] DNS example.com -> 172.66.147.243
+[net] TCP connect 10.0.2.2:8000
+[net] TCP connected, sending 82 byte request
+[net] TCP received 1244 bytes, fin=1
+[net] HTTP prefix 48 54 54 50 2f
+[net] TCP send FIN
+[net] TCP FIN sent
+[net] self-test done: rx=8 tx=12 drop=0
+net: up (DHCP)
+  mac     52:54:00:12:34:56
+  ip      10.0.2.15
+  gateway 10.0.2.2
+  dns     10.0.2.3
+  rx/tx   9/12 packets, 2361/1235 bytes
+  drop    0
