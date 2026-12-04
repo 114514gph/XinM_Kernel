@@ -13,6 +13,9 @@
 #define XINM_BOOT_MAGIC   0x58494E4D4F53424FULL  /* "XINMOSBO" */
 #define XINM_BOOT_VERSION 1
 
+/* boot_info_t.reserved flags */
+#define XINM_BOOT_FLAG_SPLASH 0x00000001u
+
 /* Architecture ids */
 #define XINM_ARCH_X86_64 1
 #define XINM_ARCH_I686   2

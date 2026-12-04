@@ -9,3 +9,5 @@ dist/
 build-os/
 /desktop/
 /build-h/
+
+build-boot/

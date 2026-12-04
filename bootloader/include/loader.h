@@ -19,11 +19,20 @@ void  loader_memcpy(void *dst, const void *src, UINTN n);
 int   loader_memcmp(const void *a, const void *b, UINTN n);
 
 void  loader_print(const char *s);
+void  loader_console_enable(int on);
+void  loader_set_serial_hook(void (*fn)(const char *s));
 void  loader_print_w(const CHAR16 *s);
 void  loader_print_hex(UINT64 v);
 void  loader_print_dec(UINT64 v);
 void  loader_panic(const char *msg);
 void  loader_stage(const char *name);
+
+/* Optional graphics splash implementations.  The weak default is a no-op. */
+void  boot_splash_progress(unsigned stage, unsigned total);
+EFI_STATUS boot_splash_init(EFI_SYSTEM_TABLE *st, EFI_FILE_PROTOCOL *root,
+                            const boot_info_t *bi);
+void  xinm_serial_init(void);
+void  xinm_serial_puts(const char *s);
 
 EFI_STATUS loader_open_root(EFI_SYSTEM_TABLE *st, EFI_HANDLE image, EFI_FILE_PROTOCOL **root);
 EFI_STATUS loader_read_file(EFI_FILE_PROTOCOL *root, const CHAR16 *path,

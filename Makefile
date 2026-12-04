@@ -86,6 +86,7 @@ endif
 X64_BSRCS := \
     bootloader/common/util.c \
     bootloader/x86_64/main.c \
+    bootloader/x86_64/splash.c \
     bootloader/x86_64/page.c \
     bootloader/x86_64/jump.S
 X64_BOBJS := $(patsubst bootloader/%.c,$(OUT)/x64/boot/%.o,$(patsubst bootloader/%.S,$(OUT)/x64/boot/%.o,$(X64_BSRCS)))
@@ -168,6 +169,9 @@ image: x64 linux-test win-test
 	@mcopy -i $(OUT)/esp-x64.img $(X64_BIN)/BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
 	@mcopy -i $(OUT)/esp-x64.img $(X64_BIN)/xinm_x86_64.elf ::/EFI/XinM/xinm_x86_64.elf
 	@mcopy -i $(OUT)/esp-x64.img $(X64_BIN)/init_x86_64.elf ::/EFI/XinM/init_x86_64.elf
+	@mcopy -i $(OUT)/esp-x64.img bootloader/assets/bootlogo1920.bgra ::/EFI/XinM/bootlogo1920.bgra
+	@mcopy -i $(OUT)/esp-x64.img bootloader/assets/bootlogo1280.bgra ::/EFI/XinM/bootlogo1280.bgra
+	@mcopy -i $(OUT)/esp-x64.img bootloader/assets/bootlogo1024.bgra ::/EFI/XinM/bootlogo1024.bgra
 	@mcopy -i $(OUT)/esp-x64.img $(OUT)/linux-hello ::/bin/LXHELLO.BIN
 	@mcopy -i $(OUT)/esp-x64.img $(OUT)/win-hello.exe ::/bin/WINH.EXE
 ifneq ($(strip $(DESKTOP_DIR)),)

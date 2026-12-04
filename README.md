@@ -31,6 +31,7 @@ XinM_Kernel 是一个从零实现的自研内核与操作系统工程：自研 U
 - i686：PAE 页表、32 位内核栈与上下文切换、同样的 VFS/驱动/调度框架。
 - ARM64：TTBR0/TTBR1 页表、EL0 用户态、GIC/计时器、virtio-mmio、ramfb console。
 - IA32 引导器在 CPU 支持长模式时构建 x86_64 页表并进入 64 位内核；否则进入 i686 内核。
+- 开机第一屏：自研 UEFI splash，1920×1080 / 1280×720 / 1024×768 三套 BGRA 资源，直接写线性 framebuffer 并绘制 8 阶段进度条；见 [docs/BOOT_SPLASH.md](docs/BOOT_SPLASH.md) 与 [QEMU 实拍](docs/screenshots/bootlogo-qemu.png)。
 
 ### 文件系统
 

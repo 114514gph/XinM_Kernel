@@ -21,6 +21,7 @@ static u32 g_fb_w, g_fb_h;
 static u32 g_cols, g_rows;
 static u32 g_cx, g_cy;
 static int g_fb_format;
+static int g_text_enabled = 1;
 static u8 g_fg = 7, g_bg = 0;
 
 static char g_input[256];
@@ -60,7 +61,7 @@ static void fb_scroll(void)
 
 static void fb_putc(char ch)
 {
-    if (!g_fb) return;
+    if (!g_fb || !g_text_enabled) return;
     if (ch == '\r') { g_cx = 0; return; }
     if (ch == '\n') {
         g_cx = 0;
@@ -106,7 +107,8 @@ void console_early_init(const boot_info_t *bi)
     g_cols = g_fb_w / FONT_W;
     g_rows = g_fb_h / FONT_H;
     g_cx = g_cy = 0;
-    if (g_fb && g_fb_w && g_fb_h) console_clear();
+    g_text_enabled = !(bi->reserved & XINM_BOOT_FLAG_SPLASH);
+    if (g_fb && g_fb_w && g_fb_h && g_text_enabled) console_clear();
 }
 
 void console_init_full(const boot_info_t *bi)
@@ -127,7 +129,7 @@ void console_write(const char *s)
 
 void console_clear(void)
 {
-    if (!g_fb) return;
+    if (!g_fb || !g_text_enabled) return;
     fb_fill_rect(0, 0, g_fb_w, g_fb_h, g_bg);
     g_cx = g_cy = 0;
 }
@@ -146,7 +148,7 @@ u32 console_fb_width(void) { return g_fb_w; }
 u32 console_fb_height(void) { return g_fb_h; }
 u32 console_fb_pitch(void) { return g_fb_pitch; }
 u32 console_fb_format(void) { return (u32)g_fb_format; }
-void console_set_graphics(int on) { if (on) g_fb = 0; }
+void console_set_graphics(int on) { g_text_enabled = !on; }
 
 void console_redraw(void)
 {

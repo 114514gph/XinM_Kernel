@@ -124,6 +124,12 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *st)
     if (EFI_ERROR(s)) {
         bi->fb_phys = 0; bi->fb_width = 0; bi->fb_height = 0;
         loader_print("No linear framebuffer; serial console only\r\n");
+    } else if (boot_splash_init(st, root, bi) == EFI_SUCCESS) {
+        /* The splash owns the screen from here.  Keep diagnostics on COM1. */
+        bi->reserved |= XINM_BOOT_FLAG_SPLASH;
+        xinm_serial_init();
+        loader_set_serial_hook(xinm_serial_puts);
+        loader_console_enable(0);
     }
 
     loader_stage("building paging structures");

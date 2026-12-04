@@ -6,6 +6,8 @@
 
 static EFI_SYSTEM_TABLE *g_st;
 static EFI_FILE_PROTOCOL  *g_root;
+static int g_conout_enabled = 1;
+static void (*g_serial_hook)(const char *s);
 
 void loader_memzero(void *p, UINTN n)
 {
@@ -64,8 +66,18 @@ EFI_SYSTEM_TABLE *loader_st(void)
 
 static void out_w(const CHAR16 *s)
 {
-    if (g_st && g_st->ConOut && s)
+    if (g_conout_enabled && g_st && g_st->ConOut && s)
         g_st->ConOut->OutputString(g_st->ConOut, (CHAR16 *)s);
+}
+
+void loader_console_enable(int on)
+{
+    g_conout_enabled = on != 0;
+}
+
+void loader_set_serial_hook(void (*fn)(const char *s))
+{
+    g_serial_hook = fn;
 }
 
 void loader_print_w(const CHAR16 *s)
@@ -75,6 +87,7 @@ void loader_print_w(const CHAR16 *s)
 
 void loader_print(const char *s)
 {
+    const char *msg = s;
     CHAR16 buf[256];
     int i = 0;
     while (*s) {
@@ -83,6 +96,7 @@ void loader_print(const char *s)
     }
     buf[i] = 0;
     out_w(buf);
+    if (g_serial_hook) g_serial_hook(msg);
 }
 
 void loader_print_hex(UINT64 v)
@@ -113,10 +127,16 @@ void loader_print_dec(UINT64 v)
 
 static unsigned g_loader_stage;
 
+__attribute__((weak)) void boot_splash_progress(unsigned stage, unsigned total)
+{
+    (void)stage; (void)total;
+}
+
 void loader_stage(const char *name)
 {
     char buf[16];
     unsigned n = ++g_loader_stage;
+    boot_splash_progress(n, 8); /* eight loader stages, bar reaches 100% at handoff */
     buf[0] = '['; buf[1] = 'b'; buf[2] = 'o'; buf[3] = 'o'; buf[4] = 't'; buf[5] = ' ';
     int i = 6;
     if (n >= 10) buf[i++] = (char)('0' + (n / 10) % 10);

@@ -28,6 +28,23 @@
 
 boot_info_t *g_boot_info;
 
+static inline u64 splash_tsc(void)
+{
+    u32 lo, hi;
+    __asm__ volatile ("rdtsc" : "=a"(lo), "=d"(hi));
+    return ((u64)hi << 32) | lo;
+}
+
+static void splash_hold(void)
+{
+    /* Keep the firmware splash on screen for roughly two seconds without
+       relying on timer interrupts, which are not live yet at this point. */
+    u64 start = splash_tsc();
+    u64 cycles = 6000000000ULL; /* ~2 s at 3 GHz */
+    while (splash_tsc() - start < cycles)
+        __asm__ volatile ("pause");
+}
+
 static void worker_main(void *arg)
 {
     const char *name = (const char *)arg;
@@ -127,6 +144,17 @@ void kmain_early(u64 bootinfo_phys)
         fat32_mount(blk_get("virtio0"), "/mnt/esp");
 
     boot_stage("loading userland init ELF");
+#if !defined(XINM_DESKTOP)
+    /* Headless builds have no compositor to take over the scanout.  Keep
+       the UEFI splash visible briefly, then hand it back to the text
+       console so the shell is not left running behind an invisible screen. */
+    if (g_boot_info->reserved & XINM_BOOT_FLAG_SPLASH) {
+        splash_hold();
+        console_set_graphics(0);
+        console_clear();
+        kprintf("[boot] splash handed off to text console\n");
+    }
+#endif
     struct task *init_task = NULL;
 #if defined(__x86_64__) && defined(XINM_DESKTOP)
     if (desktop_start() == 0) {
