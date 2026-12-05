@@ -191,6 +191,14 @@ def export(img, path):
     return os.path.getsize(path)
 
 
+ASSET_NAMES = {
+    (1920, 1080): "bootlogo1920.bgra",
+    (1280, 720): "bootlogo1280.bgra",
+    (1280, 800): "bootlogo1280x800.bgra",
+    (1024, 768): "bootlogo1024.bgra",
+}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", type=int, default=0, help="limit to one width")
@@ -199,14 +207,14 @@ def main():
 
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
-    targets = [(1920, 1080), (1280, 720), (1024, 768)]
+    targets = [(1920, 1080), (1280, 800), (1280, 720), (1024, 768)]
     for w, h in targets:
         if args.only and w != args.only:
             continue
         frame = render_track(w, h)
         png = os.path.join(out, f"bootlogo-static-{w}x{h}.png")
         frame.save(png)
-        size = export(frame, os.path.join(out, f"bootlogo{w}.bgra"))
+        size = export(frame, os.path.join(out, ASSET_NAMES[(w, h)]))
         print(f"{w}x{h}: {png}  bgra={size} bytes  expected={w*h*4}")
 
 

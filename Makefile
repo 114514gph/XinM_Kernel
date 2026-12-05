@@ -171,6 +171,7 @@ image: x64 linux-test win-test
 	@mcopy -i $(OUT)/esp-x64.img $(X64_BIN)/init_x86_64.elf ::/EFI/XinM/init_x86_64.elf
 	@mcopy -i $(OUT)/esp-x64.img bootloader/assets/bootlogo1920.bgra ::/EFI/XinM/bootlogo1920.bgra
 	@mcopy -i $(OUT)/esp-x64.img bootloader/assets/bootlogo1280.bgra ::/EFI/XinM/bootlogo1280.bgra
+	@mcopy -i $(OUT)/esp-x64.img bootloader/assets/bootlogo1280x800.bgra ::/EFI/XinM/bootlogo1280x800.bgra
 	@mcopy -i $(OUT)/esp-x64.img bootloader/assets/bootlogo1024.bgra ::/EFI/XinM/bootlogo1024.bgra
 	@mcopy -i $(OUT)/esp-x64.img $(OUT)/linux-hello ::/bin/LXHELLO.BIN
 	@mcopy -i $(OUT)/esp-x64.img $(OUT)/win-hello.exe ::/bin/WINH.EXE

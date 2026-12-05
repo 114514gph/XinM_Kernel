@@ -50,6 +50,7 @@ void xinm_serial_puts(const char *s)
 static const CHAR16 *asset_path(UINT32 w, UINT32 h, UINTN *need)
 {
     if (w == 1920 && h == 1080) { *need = 1920u * 1080u * 4u; return L"\\EFI\\XinM\\bootlogo1920.bgra"; }
+    if (w == 1280 && h == 800)  { *need = 1280u * 800u * 4u;  return L"\\EFI\\XinM\\bootlogo1280x800.bgra"; }
     if (w == 1280 && h == 720)  { *need = 1280u * 720u * 4u;  return L"\\EFI\\XinM\\bootlogo1280.bgra"; }
     if (w == 1024 && h == 768)  { *need = 1024u * 768u * 4u;  return L"\\EFI\\XinM\\bootlogo1024.bgra"; }
     return 0;

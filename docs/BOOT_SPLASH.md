@@ -6,7 +6,7 @@
 
 - 实现：`bootloader/x86_64/splash.c`
 - 调用：`bootloader/x86_64/main.c`，在 GOP 选模成功之后、建立内核页表之前
-- 资源：`bootloader/assets/bootlogo1920.bgra`、`bootlogo1280.bgra`、`bootlogo1024.bgra`
+- 资源：`bootloader/assets/bootlogo1920.bgra`、`bootlogo1280x800.bgra`、`bootlogo1280.bgra`、`bootlogo1024.bgra`
 - 生成脚本：`tools/mkbootlogo.py`（同一份布局按高度等比渲染三种分辨率）
 - 静态预览：`bootloader/assets/bootlogo-static-1920x1080.png` 等三张
 
@@ -21,6 +21,7 @@
 | 模式 | 资源 | 字节数 |
 |---|---|---|
 | 1920×1080 | `bootlogo1920.bgra` | 8,294,400 |
+| 1280×800 | `bootlogo1280x800.bgra` | 4,096,000 |
 | 1280×720 | `bootlogo1280.bgra` | 3,686,400 |
 | 1024×768 | `bootlogo1024.bgra` | 3,145,728 |
 
@@ -52,4 +53,4 @@ make x64 -j2 BUILD=build-boot
 make image BUILD=build-boot
 ```
 
-`make image` 会用 `mcopy` 把三份 `.bgra` 放到 ESP 的 `\EFI\XinM\` 下。
+`make image` 会用 `mcopy` 把四份 `.bgra` 放到 ESP 的 `\EFI\XinM\` 下。
