@@ -73,11 +73,14 @@ static void spl_progress(unsigned stage, unsigned total)
     if (!g_splash_active || !g_splash_w || !g_splash_h || !total)
         return;
 
-    unsigned barw = (g_splash_w * 430u) / 1920u;
+    /* Bar geometry is keyed to height so 4:3 keeps the same optical
+       weight as 16:9, and centred on width to match the baked asset. */
+    unsigned barw = (g_splash_h * 430u) / 1080u;
     unsigned barh = (g_splash_h * 4u) / 1080u;
     if (barh < 2) barh = 2;
+    if (barw > g_splash_w) barw = g_splash_w;
 
-    unsigned x = (g_splash_w * 745u) / 1920u;
+    unsigned x = (g_splash_w - barw) / 2;
     unsigned y = (g_splash_h * 964u) / 1080u;
     unsigned fillw = (barw * stage) / total;
     if (!fillw) return;

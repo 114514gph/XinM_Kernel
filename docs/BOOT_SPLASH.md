@@ -7,7 +7,12 @@
 - 实现：`bootloader/x86_64/splash.c`
 - 调用：`bootloader/x86_64/main.c`，在 GOP 选模成功之后、建立内核页表之前
 - 资源：`bootloader/assets/bootlogo1920.bgra`、`bootlogo1280.bgra`、`bootlogo1024.bgra`
-- 静态预览：`bootloader/assets/bootlogo-static-1920.png`
+- 生成脚本：`tools/mkbootlogo.py`（同一份布局按高度等比渲染三种分辨率）
+- 静态预览：`bootloader/assets/bootlogo-static-1920x1080.png` 等三张
+
+## 文案
+
+画面上只有 M 字标与 `XinM OS` 字标，没有任何副标题、版本号或口号；除非明确要求，不往开机画面加文字。
 
 ## 分辨率
 
@@ -25,7 +30,7 @@
 
 - 直接写入 `boot_info_t.fb_phys` 指向的线性 framebuffer，按 `fb_pitch` 逐行拷贝 BGRA。
 - 不使用 GOP `Blt`：QEMU/OVMF 的 stdvga 上 `Blt` 可能返回成功但画面不落到可见扫描输出，实测会黑屏。
-- 进度条按 1920 设计基准等比换算：`x=W*745/1920`、`y=H*964/1080`、`w=W*430/1920`、`h=H*4/1080`，填充色 `#A855F7`。
+- 进度条按高度等比：`w=H*430/1080`、`h=H*4/1080`、`y=H*964/1080`，水平居中；与烘焙进静态图的轨道严格对齐，填充色 `#A855F7`。
 - 进度按 8 个 loader stage 推进，交接内核时到 100%。
 
 ## 交接
